@@ -1,29 +1,48 @@
-# ⏲ LogIQ API
+# LogIQ API
 
-## What is LogIQ?🤔
+The API accepts OpenTelemetry Protocol (OTLP) JSON traces and exposes a small read API for the LogIQ GenAI trace explorer.
 
-**LogIQ** is an open-source web performance monitoring tool that provides a comprehensive analysis of website performance on both desktop and mobile devices. With LogIQ, website owners and developers can gain deep insights into their website's performance and take actions to improve the speed and user experience.
+## Run locally
 
-## 🧰 Contributing
+```sh
+npm install
+npm run dev
+```
 
-- Contributions make the open source community an amazing place to _learn_, _inspire_, and _create_.
-- Any contributions you make are **truly appreciated** - see this [CONTRIBUTING.md](CONTRIBUTING.md) file for details.
-- Let's continue contributing to keep the community _active_ and _growing_.
+The server listens on port `5000` by default. Set `PORT` to change it. Run `npm test` for the trace parsing and storage tests.
 
-## 🤝 Contributors
+## OTLP trace ingestion
 
-<a href="https://github.com/FreeOps-Tools/api/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=FreeOps-Tools/api" />
-</a>
+Configure an OTLP/HTTP JSON exporter to send traces to:
 
-## 📈 Analytics
+```text
+http://localhost:5000/v1/traces
+```
 
-> [![Status](https://repobeats.axiom.co/api/embed/3317d75d4126bce664a47f9d2c41a32d003a409d.svg 'Analytics image')](https://github.com/FreeOps-Tools/api/pulse)
+The endpoint accepts the OTLP JSON `resourceSpans` structure and returns the standard OTLP success shape:
 
-## 🛡️ License
+```json
+{ "partialSuccess": {} }
+```
 
-LogIQ API is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+The explorer currently displays service, span name, start time, duration, status, GenAI provider/model/operation, and input/output token attributes when supplied. It only retains an allowlist of attributes; prompt/completion attributes, span events, and status messages are not retained. Do not put sensitive data in span names or allowed attribute values.
 
-## 🙏 Support
+## Read API
 
-Please this project need your support, don't forget to leave a star ⭐️.
+- `GET /api/traces?limit=100` returns recent trace summaries.
+- `GET /api/traces/{traceId}` returns one summary and its spans.
+
+## Prototype limitations
+
+This is an early, single-process prototype—not a production telemetry backend:
+
+- Traces are held in memory (up to 10,000 spans) and disappear when the API restarts.
+- Authentication, tenant isolation, durable storage, retention policies, and rate limiting are not implemented.
+- CORS is currently permissive. Put the API behind trusted authentication and network controls before sending private telemetry or exposing it publicly.
+- OTLP partial-success reporting and protobuf encoding are not implemented; this version supports OTLP JSON only.
+
+The legacy `POST /api/analyze` website check remains available, but its response is a one-time check and is not historical uptime monitoring.
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). The API repository is licensed under the MIT License; see [LICENSE](LICENSE).

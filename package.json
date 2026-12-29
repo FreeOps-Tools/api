@@ -4,11 +4,10 @@
   "description": "LogIQ API",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test",
     "start": "node index.js",
-    "watch": "nodemon --ext *",
-    "dev": "node server.js",
-    "test1": "node test.js"
+    "watch": "nodemon --ext js index.js",
+    "dev": "nodemon index.js"
   },
   "repository": {
     "type": "git",
