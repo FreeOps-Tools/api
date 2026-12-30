@@ -1,15 +1,17 @@
 // lighthouseAudit.js
 // Performance metrics using Lighthouse
 
-const chromeLauncher = require('chrome-launcher');
-const lighthouse = require('lighthouse');
-
 async function runLighthouseAudit(url, options = {}) {
   let chrome = null;
   
   try {
+    const [{ launch }, { default: lighthouse }] = await Promise.all([
+      import('chrome-launcher'),
+      import('lighthouse'),
+    ]);
+
     // Launch Chrome
-    chrome = await chromeLauncher.launch({
+    chrome = await launch({
       chromeFlags: ['--headless', '--no-sandbox', '--disable-gpu']
     });
 

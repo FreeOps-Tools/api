@@ -4,6 +4,8 @@ The API accepts OpenTelemetry Protocol (OTLP) JSON traces and exposes a small re
 
 ## Run locally
 
+Requires Node.js 22 or newer.
+
 ```sh
 npm install
 npm run dev

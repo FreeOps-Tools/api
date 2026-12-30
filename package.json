@@ -9,6 +9,9 @@
     "watch": "nodemon --ext js index.js",
     "dev": "nodemon index.js"
   },
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/FreeOps-Tools/LogIQ.git"
