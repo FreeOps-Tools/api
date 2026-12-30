@@ -1,64 +1,58 @@
-# API Documentation
+# LogIQ API endpoints
 
-This API allows you to check the status of a website and get its IP address and uptime percentage. The API takes a URL as input and returns a JSON response containing the status, IP address, and uptime percentage of the website.
+The API listens on port `5000` by default. Set `PORT` to use another port.
 
-## Endpoints
+## `POST /v1/traces`
 
-POST /api/analyze
-Request:
-
-Body:
-url (required): The URL of the website you want to analyze.
-Response:
-
-Status: 200 OK
-Body:
-isUp (boolean): Indicates whether the website is up or not.
-ipAddress (string): The IP address of the website.
-uptime (number): The uptime percentage of the website.
-
-Error Response:
-
-`Status`: 500 Internal Server Error
-`Body`:
-`error` (string): The error message.
-
-### Examples
-
-Request:
-
-POST /api/analyze
-{
-  "url": "https://www.google.com"
-}
-Response:
+Accepts OTLP/HTTP JSON trace export payloads with `resourceSpans`, `scopeSpans`, and `spans`.
 
 ```sh
+curl -X POST http://localhost:5000/v1/traces \
+  -H 'Content-Type: application/json' \
+  --data '{"resourceSpans":[]}'
+```
+
+Success response:
+
+```json
+{ "partialSuccess": {} }
+```
+
+Malformed payloads return `400`; requests larger than 1 MB are rejected by the JSON body parser. A payload is limited to 5,000 spans.
+
+The API exposes only allowlisted non-content attributes to the UI. It does not retain prompt/completion attributes, span events, or status messages.
+
+## `GET /api/traces?limit=100`
+
+Returns recent trace summaries, with a maximum result limit of 100:
+
+```json
 {
-  "isUp": true,
-  "ipAddress": "172.217.13.68",
-  "uptime": 84
+  "traces": [{
+    "traceId": "1234567890abcdef1234567890abcdef",
+    "name": "agent run",
+    "serviceName": "checkout-agent",
+    "startedAt": "2025-01-01T00:00:00.000Z",
+    "durationMs": 500,
+    "spanCount": 2,
+    "genAiCallCount": 1,
+    "inputTokens": 30,
+    "outputTokens": 12,
+    "models": ["gpt-4.1"],
+    "providers": ["openai"],
+    "hasError": false
+  }]
 }
 ```
 
-Request:
+## `GET /api/traces/{traceId}`
 
-POST /api/analyze
+Returns one trace summary and its spans. Each span includes its identifiers, name, timing, service, status code, and allowlisted attributes. Unknown trace IDs return `404`.
 
-```sh
-{
-  "url": "https://www.nonexistentwebsite.com"
-}
-```
+## Legacy endpoint: `POST /api/analyze`
 
-Response:
+Accepts `{ "url": "https://example.com" }` and performs a one-time website check. Its `uptime` value is not a historical uptime calculation; do not use it as an uptime metric.
 
-```sh
-{
-  "isUp": false,
-  "ipAddress": null,
-  "uptime": 0
-}
-```
+## Local prototype limits
 
-Note: This API uses the `http`, `https`, `dns`, `express`, `body-parser`, and `url` modules in **NodeJS**. The `http` and `https` modules are used to make requests to the website, the `dns` module is used to look up the IP address of the website, the `express` module is used to create the server and handle requests, the `body-parser` module is used to parse the request body, and the `url` module is used to parse the URL of the website. The API listens on `port 5000` by default but can be configured using the `PORT` environment variable.
+Trace data is stored in process memory, capped at 10,000 spans, and lost on restart. The endpoints have no authentication or tenant isolation, and CORS is permissive. Do not expose this API publicly or send private telemetry until authentication, durable storage, and network protections are added.
